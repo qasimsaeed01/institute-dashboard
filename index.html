@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Institute Success Dashboard</title>
+<meta name="claude:search" content="A demo analytics dashboard that tracks how an institute's graduates are doing: employment rate, outcomes by batch and program, industries, student feedback sentiment, skills gap and a searchable alumni list. Uses sample data. Also known as alumni tracker or graduate outcomes report.">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--tx:#14213d;--mut:#5b6677;--bd:#e2e7ee;--c1:#1f8a8a;--c2:#3b6fd4;--c3:#e0a526;--c4:#d6604d;--c5:#8a94a6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#182236;--tx:#e8edf5;--mut:#9aa8bd;--bd:#27344d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1624;--card:#182236;--tx:#e8edf5;--mut:#9aa8bd;--bd:#27344d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#14284b;color:#fff;padding:22px 16px 18px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#bfe3e3;font-size:13px}
+.wrap{max-width:1000px;margin:0 auto}
+.note{background:#fff3cd;color:#5c4400;font-size:13px;padding:8px 16px;text-align:center}
+main{max-width:1000px;margin:0 auto;padding:14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+select,input{flex:1;min-width:140px;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:26px;color:var(--c1)}.kpi span{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px}
+.seg{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0}
+.seg i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}
+.leg u{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;text-decoration:none}
+.row{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+.row .l{width:112px;flex:none}.row .t{flex:1;background:var(--bd);height:10px;border-radius:5px;overflow:hidden}
+.row .t i{display:block;height:100%;background:var(--c2)}.row .v{width:42px;text-align:right;color:var(--mut)}
+.ins li{margin:6px 0;font-size:14px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mut)}
+.tag{padding:2px 8px;border-radius:10px;font-size:12px;color:#fff}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:14px 14px 24px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Institute Success Dashboard</h1><p>Tracking our graduates’ journey: outcomes, feedback and skills in one place</p></div></header>
+<div class="note">Demo project with randomly generated sample data. No real students or institutes are shown.</div>
+<main>
+<div class="bar">
+<select id="fp"></select><select id="fb"></select><input id="q" type="search" placeholder="Search alumni by name">
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+<div class="card"><h2>Working rate by batch (employed + freelancing)</h2><div id="trend"></div></div>
+<div class="card"><h2>Where graduates are now</h2><div id="outcome"></div><h2 style="margin-top:16px">Top industries</h2><div id="inds"></div></div>
+</div>
+<div class="grid">
+<div class="card"><h2>Student and alumni feedback</h2><div id="sent"></div><div id="topics"></div><p style="font-size:12px;color:var(--mut);margin:8px 0 0">Sentiment here uses simple keyword rules. A full version would use an NLP model (English, Urdu, Roman Urdu).</p></div>
+<div class="card"><h2>Skills gap: market demand vs curriculum coverage</h2><div id="skills"></div></div>
+</div>
+<div class="card" style="margin-bottom:12px"><h2>Automatic insights</h2><ul class="ins" id="ins"></ul></div>
+<div class="card"><h2>Alumni directory <span id="cnt" style="font-weight:400;color:var(--mut);font-size:13px"></span></h2><div class="tw"><table><thead><tr><th>Name</th><th>Program</th><th>Batch</th><th>Status</th><th>Industry</th><th>Months to job</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</main>
+<footer>Sample data only. Built with HTML, CSS and JavaScript as a concept demo.</footer>
+<script>
+let seed=11;const rnd=()=>{seed=seed*16807%2147483647;return (seed-1)/2147483646};
+const pick=a=>a[Math.floor(rnd()*a.length)],$=s=>document.querySelector(s);
+const P=["BS Computer Science","BS Software Engineering","BBA","BS Data Science"],B=[2019,2020,2021,2022,2023,2024,2025];
+const FN=["Ali","Sara","Hamza","Ayesha","Usman","Zainab","Bilal","Hira","Omar","Maryam","Farhan","Noor","Imran","Sana","Tariq","Areeba"],LN=["Khan","Shah","Ahmad","Afridi","Yousafzai","Khattak","Gul","Malik"];
+const IN=["Software & IT","Banking & Finance","Education","Healthcare","Telecom","Government","Retail"];
+const TP=["Teachers","Labs","Curriculum","Internships","Placement"];
+const POS=[["Teachers","The teachers were supportive and explained well"],["Labs","Great lab facilities and good practical sessions"],["Internships","Internship support helped me get my first job"],["Curriculum","Excellent curriculum with useful modern skills"],["Placement","The placement office was very helpful"]];
+const NEG=[["Curriculum","Curriculum is outdated and lacks industry skills"],["Labs","Labs were crowded and equipment was poor"],["Placement","No proper placement help after graduation"],["Internships","Hard to find internships through the institute"],["Teachers","Some classes lacked practical examples"]];
+const NEU=[["Curriculum","Curriculum was average, some subjects were useful"],["Teachers","Mixed experience with teachers"],["Labs","Labs were okay for basic work"],["Placement","Placement events were few"],["Internships","Internships were optional"]];
+const PW=["supportive","great","good","help","excellent","well"],NW=["outdated","lack","poor","no proper","hard","crowded"];
+const sent=t=>{t=t.toLowerCase();const s=PW.filter(w=>t.includes(w)).length-NW.filter(w=>t.includes(w)).length;return s>0?"Positive":s<0?"Negative":"Neutral"};
+const D=[];
+for(let i=0;i<260;i++){const p=pick(P),b=pick(B),t=(b-2019)/6+(p=="BS Data Science"?.12:p=="BS Software Engineering"?.08:0),w=.52+t*.3,r=rnd();
+const o=r<w*.82?"Employed":r<w?"Freelancing":r<w+.12?"Higher studies":"Seeking";
+const working=o=="Employed"||o=="Freelancing",r2=rnd(),c=r2<.45+t*.25?pick(POS):r2<.8?pick(NEU):pick(NEG);
+D.push({n:pick(FN)+" "+pick(LN),p,b,o,ind:o=="Freelancing"?"Freelancing":o=="Employed"?pick(IN):"-",m:working?Math.max(1,Math.round(2+rnd()*8-t*2)):0,tp:c[0],tx:c[1],s:sent(c[1])})}
+const OC={"Employed":"var(--c1)","Freelancing":"var(--c2)","Higher studies":"var(--c3)","Seeking":"var(--c4)"};
+const SK=[["Data analysis",88,70],["SQL & databases",80,65],["Power BI / dashboards",70,35],["Machine learning & AI",75,40],["Cloud basics",65,30],["Web development",72,68],["Communication",85,60]];
+const pc=(a,b)=>b?Math.round(a/b*100):0;
+const seg=a=>{const n=a.reduce((x,y)=>x+y.v,0);return `<div class="seg">${a.map(x=>`<i style="width:${pc(x.v,n)}%;background:${x.c}"></i>`).join("")}</div><div class="leg">${a.map(x=>`<span><u style="background:${x.c}"></u>${x.l} ${pc(x.v,n)}%</span>`).join("")}</div>`};
+const rows=(a,max)=>a.map(x=>`<div class="row"><span class="l">${x.l}</span><span class="t"><i style="width:${x.v/max*100}%;${x.c?"background:"+x.c:""}"></i></span><span class="v">${x.t||x.v}</span></div>`).join("");
+$("#fp").innerHTML='<option value="All">All programs</option>'+P.map(x=>`<option>${x}</option>`).join("");
+$("#fb").innerHTML='<option value="All">All batches</option>'+B.map(x=>`<option>${x}</option>`).join("");
+function render(){
+const fp=$("#fp").value,fb=$("#fb").value,q=$("#q").value.toLowerCase();
+const base=D.filter(x=>fp=="All"||x.p==fp),d=base.filter(x=>fb=="All"||x.b==fb),n=d.length;
+const wk=x=>x.o=="Employed"||x.o=="Freelancing",mm=d.filter(x=>x.m);
+const avg=mm.length?(mm.reduce((a,x)=>a+x.m,0)/mm.length).toFixed(1):"-";
+$("#kpis").innerHTML=[[n,"Graduates"],[pc(d.filter(wk).length,n)+"%","Working (job or freelancing)"],[pc(d.filter(x=>x.o=="Higher studies").length,n)+"%","In higher studies"],[avg,"Avg months to first job"]].map(k=>`<div class="card kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+const tr=B.map(b=>{const g=base.filter(x=>x.b==b);return{l:b,v:pc(g.filter(wk).length,g.length),on:fb==b}});
+$("#trend").innerHTML=`<svg viewBox="0 0 420 170" width="100%" role="img" aria-label="Working rate by batch">`+tr.map((a,i)=>{const bw=420/tr.length,x=i*bw+10,h=a.v*1.2,m=x+(bw-20)/2;return `<rect x="${x}" y="${140-h}" width="${bw-20}" height="${h}" rx="4" fill="${a.on?"var(--c1)":"var(--c2)"}" opacity="${a.on?1:.75}"/><text x="${m}" y="${134-h}" text-anchor="middle" font-size="11" fill="var(--tx)">${a.v}%</text><text x="${m}" y="158" text-anchor="middle" font-size="11" fill="var(--mut)">${a.l}</text>`}).join("")+"</svg>";
+$("#outcome").innerHTML=seg(Object.keys(OC).map(k=>({l:k,v:d.filter(x=>x.o==k).length,c:OC[k]})));
+const ic={};d.filter(x=>x.ind!="-").forEach(x=>ic[x.ind]=(ic[x.ind]||0)+1);
+const il=Object.entries(ic).sort((a,b)=>b[1]-a[1]).slice(0,6);
+$("#inds").innerHTML=rows(il.map(e=>({l:e[0],v:e[1]})),il.length?il[0][1]:1);
+$("#sent").innerHTML=seg([["Positive","var(--c1)"],["Neutral","var(--c5)"],["Negative","var(--c4)"]].map(s=>({l:s[0],v:d.filter(x=>x.s==s[0]).length,c:s[1]})));
+const tp=TP.map(t=>{const g=d.filter(x=>x.tp==t);return{l:t,v:pc(g.filter(x=>x.s=="Positive").length,g.length),c:"var(--c1)",t:pc(g.filter(x=>x.s=="Positive").length,g.length)+"%"}});
+$("#topics").innerHTML='<p style="font-size:12px;color:var(--mut);margin:12px 0 0">Positive feedback by topic</p>'+rows(tp,100);
+$("#skills").innerHTML=SK.map(s=>`<div style="margin:8px 0;font-size:13px">${s[0]} <span style="color:var(--mut)">(gap ${s[1]-s[2]} pts)</span><div class="t row" style="margin:3px 0"><span class="t"><i style="width:${s[1]}%;background:var(--c3)"></i></span><span class="v">${s[1]}</span></div><div class="row" style="margin:0"><span class="t"><i style="width:${s[2]}%;background:var(--c1)"></i></span><span class="v">${s[2]}</span></div></div>`).join("")+'<div class="leg"><span><u style="background:var(--c3)"></u>Market demand</span><span><u style="background:var(--c1)"></u>Curriculum coverage</span></div>';
+const best=[...tr].sort((a,b)=>b.v-a.v)[0],weak=[...tp].sort((a,b)=>a.v-b.v)[0],gap=[...SK].sort((a,b)=>(b[1]-b[2])-(a[1]-a[2]))[0],ts=pc(d.filter(x=>x.o=="Seeking").length,n);
+$("#ins").innerHTML=[`Batch ${best.l} has the highest working rate (${best.v}%).`,il.length?`${il[0][0]} is the leading destination for graduates.`:"",`${weak.l} gets the lowest positive feedback (${weak.v}%): worth a closer look.`,`Biggest skills gap: ${gap[0]} (market demand ${gap[1]} vs curriculum ${gap[2]}).`,`${ts}% of the selected graduates are still seeking work: a target group for career support.`].filter(Boolean).map(x=>`<li>${x}</li>`).join("");
+const f=d.filter(x=>x.n.toLowerCase().includes(q));
+$("#cnt").textContent=`(showing ${Math.min(10,f.length)} of ${f.length})`;
+$("#tb").innerHTML=f.slice(0,10).map(x=>`<tr><td>${x.n}</td><td>${x.p}</td><td>${x.b}</td><td><span class="tag" style="background:${OC[x.o]}">${x.o}</span></td><td>${x.ind}</td><td>${x.m||"-"}</td></tr>`).join("")||'<tr><td colspan="6">No matching alumni</td></tr>';
+}
+["#fp","#fb"].forEach(s=>$(s).onchange=render);$("#q").oninput=render;render();
+</script>
+</body>
+</html>
